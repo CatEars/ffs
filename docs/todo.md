@@ -45,3 +45,6 @@
 [ ] TODO: Test thumbnail with too long name (256+, `getconf MAX_NAME /`)
 
 [ ] TODO: Test thumbnail with path too long (4096+, `getconf MAX_PATH /`)
+
+[ ] TODO: Ensure that pre releases include latest HTML/JS/CSS
+
