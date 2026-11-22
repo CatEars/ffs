@@ -24,7 +24,7 @@ type configurationListener struct {
 }
 
 type configurationStore struct {
-	syncer    sync.Mutex
+	syncer    sync.RWMutex
 	listeners []configurationListener
 	backend   ConfigurationBackend
 }
@@ -36,10 +36,29 @@ func (store *configurationStore) Subscribe(path string, f ConfigurationCallback)
 	})
 }
 
+func doNothing(store ConfigurationStore, path string, val any) {
+	// Intentionally left empty
+}
+
+func TypedSubscribe[T any](store ConfigurationStore, path string, f func(store ConfigurationStore, path string, val T)) {
+	TypedSubscribeWithSafeguard(store, path, f, doNothing)
+}
+
+func TypedSubscribeWithSafeguard[T any](store ConfigurationStore, path string, f func(store ConfigurationStore, path string, val T), onfail ConfigurationCallback) {
+	store.Subscribe(path, func(store ConfigurationStore, path string, val any) {
+		v, converted := val.(T)
+		if converted {
+			f(store, path, v)
+		} else {
+			onfail(store, path, val)
+		}
+	})
+}
+
 func (store *configurationStore) Get(path string) (any, bool) {
-	// TODO: Investigate if multiple threads accessing the same configuration
-	// when only the `Store` method is serialized can cause problems apart from stale data
-	return store.Get(path)
+	store.syncer.RLock()
+	defer store.syncer.RUnlock()
+	return store.backend.Get(path)
 }
 
 func (store *configurationStore) Store(path string, value any) {
@@ -75,7 +94,7 @@ func NewInMemoryBackend() ConfigurationBackend {
 
 func NewStore(backend ConfigurationBackend) ConfigurationStore {
 	return &configurationStore{
-		syncer:    sync.Mutex{},
+		syncer:    sync.RWMutex{},
 		listeners: make([]configurationListener, 0),
 		backend:   backend,
 	}
