@@ -55,18 +55,6 @@ for VERSION in $TAGS; do
         echo "Warning: dist/$ARCHIVE_NAME not found locally. Skipping."
     fi
 
-    if [ -f "dist/$ARCHIVE_NAME" ]; then
-        echo "Uploading docker $ARCHIVE_NAME as ffs.latest.tar.gz as release asset"
-        curl -L \
-          -X POST \
-          -H "Accept: application/vnd.github+json" \
-          -H "Authorization: Bearer $FFS_RELEASE_TOKEN" \
-          -H "X-GitHub-Api-Version: 2022-11-28" \
-          -H "Content-Type: application/octet-stream" \
-          "https://uploads.github.com/repos/catears/ffs/releases/$release_id/assets?name=ffs.latest.tar.gz" \
-          --data-binary "@dist/$ARCHIVE_NAME"
-    fi
-
     if [ -f "dist/$TINY_ARCHIVE_NAME" ]; then
         echo "Uploading docker $TINY_ARCHIVE_NAME as release asset to release $release_id"
         curl -L \
