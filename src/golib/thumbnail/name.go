@@ -7,13 +7,6 @@ import (
 	"strings"
 )
 
-func minInt(a int, b int) int {
-	if b < a {
-		return b
-	}
-	return a
-}
-
 func ResolveThumbnailFolder(base autofolder.AutoFolder, diskId string, filePath string) autofolder.AutoFolder {
 	if diskId == "" {
 		return nil
