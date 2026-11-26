@@ -10,6 +10,7 @@ import (
 	"catears/ffs/lib/thumbnail"
 	"net/http"
 	"os"
+	"path"
 )
 
 type thumbnailRouter struct{}
@@ -50,9 +51,7 @@ func (*thumbnailRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	thumbnailBase := os.DirFS(subFolder)
-	expectedThumbnailPath := thumbnailName
-	http.ServeFileFS(w, r, thumbnailBase, expectedThumbnailPath)
+	http.ServeFile(w, r, path.Join(subFolder, thumbnailName))
 }
 
 func init() {
