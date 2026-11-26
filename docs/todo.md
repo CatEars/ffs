@@ -48,3 +48,4 @@
 
 [ ] TODO: Ensure that pre releases include latest HTML/JS/CSS
 
+[ ] TODO: Create a get-ffs executable file that downloads the latest `ffs` release that works on your machine and runs it.
