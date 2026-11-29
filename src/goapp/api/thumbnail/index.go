@@ -51,6 +51,7 @@ func (*thumbnailRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Add("Content-Type", "image/webp")
 	http.ServeFile(w, r, path.Join(subFolder, thumbnailName))
 }
 
