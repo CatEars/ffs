@@ -30,15 +30,17 @@ var imageNailer = &nailers.ImageNailer{}
 var audioNailer = &nailers.AudioNailer{}
 var theUnnailer nailers.Nailer = &Unnailer{}
 
-// TODO: Remove thumbnails that no longer link to a file ("garbage collection")
-
 // TODO: Only run nailers if dependencies exist
 
-// TODO: Decide on a good level for thumbnail staleness
 var isOldThumbnailDuration time.Duration = time.Hour * 24 * 3
+var isObsoleteThumbnailDuration time.Duration = isOldThumbnailDuration + time.Hour*24
 
 func isStale(t time.Time) bool {
 	return t.Before(time.Now().Add(-isOldThumbnailDuration))
+}
+
+func isStaleAndObsolete(t time.Time) bool {
+	return t.Before(time.Now().Add(-isObsoleteThumbnailDuration))
 }
 
 func copyFile(destination, source string) error {

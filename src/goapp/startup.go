@@ -90,6 +90,24 @@ func InfinitelyRunThumbnailBackgroundProcess(ctx context.Context) {
 	}
 }
 
+func InifintelyRunThumbnailCleanupProcess(ctx context.Context) {
+	ffslog.Print("Starting stale thumbnail cleaner")
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+			thumbnails.FindAndRemoveStaleThumbnails(ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(thumbnailWaitDuration):
+				continue
+			}
+		}
+	}
+}
+
 func RunStartup(ctx context.Context) {
 	d, _ := os.Getwd()
 	ffslog.Printf("Starting ffs from %s", d)
@@ -135,4 +153,5 @@ func RunStartup(ctx context.Context) {
 	uploading.InitUploadStore(bookingstore.New(uploadDisk))
 
 	go InfinitelyRunThumbnailBackgroundProcess(ctx)
+	go InifintelyRunThumbnailCleanupProcess(ctx)
 }
