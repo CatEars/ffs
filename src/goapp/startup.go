@@ -95,17 +95,57 @@ func runFastIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGroup) {
 	}
 }
 
+func runPromotionIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGroup) {
+	var targetThumbnailThreads int32 = 2
+	var currentThreads = atomic.Int32{}
+	var quitChan chan int = make(chan int, targetThumbnailThreads)
+	var workerThread = func() {
+		currentThreads.Add(1)
+		thumbnails.PromotionThumbnailWorkerThread(ctx)
+		currentThreads.Add(-1)
+		quitChan <- 1
+	}
+	for {
+		currThreadsSnapshot := currentThreads.Load()
+		for currThreadsSnapshot < targetThumbnailThreads {
+			wg.Go(workerThread)
+			currThreadsSnapshot += 1
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-quitChan:
+			continue
+		case <-time.After(time.Minute * 5):
+			continue
+		}
+	}
+}
+
 func InfinitelyRunThumbnailBackgroundProcess(ctx context.Context) {
 	ffslog.Print("Starting thumbnail generator")
 	slowWg := sync.WaitGroup{}
 	fastWg := sync.WaitGroup{}
+	promotionWg := sync.WaitGroup{}
 	go runSlowIndependentWorkerThreads(ctx, &slowWg)
 	go runFastIndependentWorkerThreads(ctx, &fastWg)
+	go runPromotionIndependentWorkerThreads(ctx, &promotionWg)
 	for {
+		disks := appdisks.DiskStore.AllDisks()
+		for _, disk := range disks {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+				thumbnails.RegisterNavigationEvent(disk, ".")
+			}
+		}
+
 		select {
 		case <-ctx.Done():
 			slowWg.Wait()
 			fastWg.Wait()
+			promotionWg.Wait()
 			return
 		case <-time.After(time.Hour):
 			continue

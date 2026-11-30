@@ -2,7 +2,6 @@ package thumbnails
 
 import (
 	"catears/ffs/goapp/cache"
-	"catears/ffs/goapp/disks"
 	"catears/ffs/goapp/thumbnails/nailers"
 	"catears/ffs/lib/autofolder"
 	"catears/ffs/lib/chanutil"
@@ -89,8 +88,48 @@ var fastThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100
 var slowThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 1000)
 var promotionThumbnailChannel chan promotionRequest = make(chan promotionRequest, 100)
 
+// TODO: Fix all these worker threads into something more overviewable
+func PromotionThumbnailWorkerThread(ctx context.Context) error {
+	doneChan := ctx.Done()
+	for {
+		select {
+		case <-doneChan:
+			return nil
+		case req := <-promotionThumbnailChannel:
+			if chanutil.IsDone(doneChan) {
+				return nil
+			}
+			err := promoteThumbnail(req)
+			if err != nil {
+				return err
+			}
+
+		}
+
+	}
+}
+
 func FastThumbnailWorkerThread(ctx context.Context) error {
 	doneChan := ctx.Done()
+	for {
+		select {
+		case <-doneChan:
+			return nil
+		case req := <-fastThumbnailChannel:
+			if chanutil.IsDone(doneChan) {
+				return nil
+			}
+			err := produceThumbnail(req)
+			if err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func SlowThumbnailWorkerThread(ctx context.Context) error {
+	doneChan := ctx.Done()
+	// Prioritize doneChan and prioritized channel over normal channel
 	maxLoops := 1000
 	for i := 0; i < maxLoops; i++ {
 		select {
@@ -100,36 +139,7 @@ func FastThumbnailWorkerThread(ctx context.Context) error {
 			if chanutil.IsDone(doneChan) {
 				return nil
 			}
-			logger.Infof("Fast thumb got %s", req.filepath)
 			err := produceThumbnail(req)
-			if err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func SlowThumbnailWorkerThread(ctx context.Context) error {
-	doneChan := ctx.Done()
-	// Prioritize doneChan and prioritized channel over normal channel
-	maxLoops := 1000
-	loops := 0
-	for {
-		select {
-		case <-doneChan:
-			return nil
-		case req := <-fastThumbnailChannel:
-			logger.Infof("Fast thumb got %s", req.filepath)
-			err := produceThumbnail(req)
-			if err != nil {
-				return err
-			}
-		// Ensure that promotion takes precedence over "normal" so that a full promotion
-		// queue does not deadlock thumbnail creation
-		case req := <-promotionThumbnailChannel:
-			logger.Infof("Slow thumb got %s", req.filepath)
-			err := promoteThumbnail(req)
 			if err != nil {
 				return err
 			}
@@ -138,19 +148,18 @@ func SlowThumbnailWorkerThread(ctx context.Context) error {
 			case <-doneChan:
 				return nil
 			case req := <-fastThumbnailChannel:
-				logger.Infof("Fast thumb got %s", req.filepath)
+				if chanutil.IsDone(doneChan) {
+					return nil
+				}
 				err := produceThumbnail(req)
 				if err != nil {
 					return err
 				}
 			case req := <-slowThumbnailChannel:
-				logger.Infof("Slow thumb got %s", req.filepath)
-				err := produceThumbnail(req)
-				if err != nil {
-					return err
+				if chanutil.IsDone(doneChan) {
+					return nil
 				}
-			case req := <-promotionThumbnailChannel:
-				err := promoteThumbnail(req)
+				err := produceThumbnail(req)
 				if err != nil {
 					return err
 				}
@@ -158,11 +167,8 @@ func SlowThumbnailWorkerThread(ctx context.Context) error {
 				// Intentionally left empty
 			}
 		}
-		loops += 1
-		if loops > maxLoops {
-			return nil
-		}
 	}
+	return nil
 }
 
 func promoteThumbnail(req promotionRequest) error {
@@ -246,33 +252,6 @@ func produceThumbnail(req thumbnailRequest) error {
 	return nil
 }
 
-func walkSingleDiskAndProduceThumbnails(ctx context.Context, disk d.Disk) {
-	err := fs.WalkDir(disk.Fs(), ".", func(fpath string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if fpath == "." {
-			return nil
-		}
-
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-			slowThumbnailChannel <- thumbnailRequest{
-				filepath: fpath,
-				disk:     disk,
-			}
-			return nil
-		}
-	})
-
-	if err != nil {
-		logger.Warnf("Error when generating thumbnails: %s", err)
-	}
-}
-
 func isRegularFile(d fs.DirEntry) bool {
 	return d.Type().IsRegular()
 }
@@ -336,16 +315,4 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 		}
 	}
 	return nil
-}
-
-func FindAndProduceThumbnails(ctx context.Context) {
-	disks := disks.DiskStore.AllDisks()
-	for _, disk := range disks {
-		select {
-		case <-ctx.Done():
-			return
-		default:
-			walkSingleDiskAndProduceThumbnails(ctx, disk)
-		}
-	}
 }
