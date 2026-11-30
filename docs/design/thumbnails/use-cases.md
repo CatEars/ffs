@@ -3,3 +3,4 @@
 - As a user concerned with conserving disk space, I want to be able to skip generating thumbnails entirely
 - As a user with a fairly large file system where I don't browse 90% of it, I only want thumbnails to be generated for files in folders I actually visit
     - Typical use case: Running FFS on the home folder
+- As a user who tend to move media files between folders, I expect old thumbnail content to be cleaned eventually instead of clogging up my harddrive unnecessarily
