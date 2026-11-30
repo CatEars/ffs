@@ -41,13 +41,40 @@ func resolveCacheFolder() (string, error) {
 
 var thumbnailWaitDuration time.Duration = time.Second * 5
 
-func runIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGroup) {
+func runSlowIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGroup) {
 	var targetThumbnailThreads int32 = 3
 	var currentThreads = atomic.Int32{}
 	var quitChan chan int = make(chan int, targetThumbnailThreads)
 	var workerThread = func() {
 		currentThreads.Add(1)
-		thumbnails.ThumbnailWorkerThread(ctx)
+		thumbnails.SlowThumbnailWorkerThread(ctx)
+		currentThreads.Add(-1)
+		quitChan <- 1
+	}
+	for {
+		currThreadsSnapshot := currentThreads.Load()
+		for currThreadsSnapshot < targetThumbnailThreads {
+			wg.Go(workerThread)
+			currThreadsSnapshot += 1
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-quitChan:
+			continue
+		case <-time.After(time.Minute * 5):
+			continue
+		}
+	}
+}
+
+func runFastIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGroup) {
+	var targetThumbnailThreads int32 = 9
+	var currentThreads = atomic.Int32{}
+	var quitChan chan int = make(chan int, targetThumbnailThreads)
+	var workerThread = func() {
+		currentThreads.Add(1)
+		thumbnails.FastThumbnailWorkerThread(ctx)
 		currentThreads.Add(-1)
 		quitChan <- 1
 	}
@@ -70,22 +97,18 @@ func runIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGroup) {
 
 func InfinitelyRunThumbnailBackgroundProcess(ctx context.Context) {
 	ffslog.Print("Starting thumbnail generator")
-	wg := sync.WaitGroup{}
-	go runIndependentWorkerThreads(ctx, &wg)
+	slowWg := sync.WaitGroup{}
+	fastWg := sync.WaitGroup{}
+	go runSlowIndependentWorkerThreads(ctx, &slowWg)
+	go runFastIndependentWorkerThreads(ctx, &fastWg)
 	for {
 		select {
 		case <-ctx.Done():
-			wg.Wait()
+			slowWg.Wait()
+			fastWg.Wait()
 			return
-		default:
-			//			thumbnails.FindAndProduceThumbnails(ctx)
-			select {
-			case <-ctx.Done():
-				wg.Wait()
-				return
-			case <-time.After(thumbnailWaitDuration):
-				continue
-			}
+		case <-time.After(time.Hour):
+			continue
 		}
 	}
 }

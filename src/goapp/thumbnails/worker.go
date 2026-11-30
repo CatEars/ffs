@@ -85,11 +85,32 @@ type promotionRequest struct {
 	targetDirectory autofolder.AutoFolder
 }
 
-var fastThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100)
-var slowThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100)
+var fastThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 1000)
+var slowThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 1000)
 var promotionThumbnailChannel chan promotionRequest = make(chan promotionRequest, 100)
 
-func ThumbnailWorkerThread(ctx context.Context) error {
+func FastThumbnailWorkerThread(ctx context.Context) error {
+	doneChan := ctx.Done()
+	maxLoops := 1000
+	for i := 0; i < maxLoops; i++ {
+		select {
+		case <-doneChan:
+			return nil
+		case req := <-fastThumbnailChannel:
+			if chanutil.IsDone(doneChan) {
+				return nil
+			}
+			logger.Infof("Fast thumb got %s", req.filepath)
+			err := produceThumbnail(req)
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func SlowThumbnailWorkerThread(ctx context.Context) error {
 	doneChan := ctx.Done()
 	// Prioritize doneChan and prioritized channel over normal channel
 	maxLoops := 1000
@@ -261,22 +282,20 @@ func isDirectory(d fs.DirEntry) bool {
 }
 
 func hasNoThumbnail(filepath, diskId string) bool {
-	thumbnailName := thumbnail.AsThumbnailName(filepath)
-	thumbnailPath := thumbnail.ResolveThumbnailFolder(cache.ThumbnailsFolder, diskId, filepath)
-	folder, err := thumbnailPath.Get()
-
+	thumbnailPath, err := thumbnail.BuildThumbnailPath(cache.ThumbnailsFolder, diskId, filepath)
 	if err != nil {
 		// In the context of this file, assume there is a thumbnail so we dont try to generate one.
 		return false
 	}
 
-	finalThumbnailPath := path.Join(folder, thumbnailName)
-
-	_, err = os.Stat(finalThumbnailPath)
+	_, err = os.Stat(thumbnailPath)
 	return errors.Is(err, fs.ErrNotExist)
 }
 
 func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
+	// TODO: Now all files are attempted to get a thumbnail, but only a fraction
+	// are interesting to attempt. E.g. *.txt files (unless mislabeled) will never
+	// yield a thumbnail. Not acceptable
 	diskFs := disk.Fs()
 	entries, err := fs.ReadDir(diskFs, dirPath)
 	if err != nil {

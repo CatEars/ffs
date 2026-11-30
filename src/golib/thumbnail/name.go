@@ -4,6 +4,7 @@ import (
 	"catears/ffs/lib/autofolder"
 	"crypto/sha256"
 	"encoding/hex"
+	"path"
 	"strings"
 )
 
@@ -21,6 +22,18 @@ func ResolveThumbnailFolder(base autofolder.AutoFolder, diskId string, filePath 
 	firstSixBytes := hex.EncodeToString(pathHash[:6])
 
 	return res.Sub(firstSixBytes[:3]).Sub(firstSixBytes[3:6])
+}
+
+func BuildThumbnailPath(base autofolder.AutoFolder, diskId string, filePath string) (string, error) {
+	folder, err := base.Get()
+	if err != nil {
+		return "", err
+	}
+
+	pathHash := sha256.Sum256([]byte(filePath))
+	hexed := hex.EncodeToString(pathHash[:])
+
+	return path.Join(folder, diskId, hexed[:3], hexed[3:6], hexed+".webp"), nil
 }
 
 func AsThumbnailName(filePath string) string {
