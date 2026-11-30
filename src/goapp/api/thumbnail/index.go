@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"time"
 )
 
 type thumbnailRouter struct{}
@@ -52,7 +53,14 @@ func (*thumbnailRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Add("Content-Type", "image/webp")
-	http.ServeFile(w, r, path.Join(subFolder, thumbnailName))
+	thumbnailPath := path.Join(subFolder, thumbnailName)
+	defer updateModtime(thumbnailPath)
+	http.ServeFile(w, r, thumbnailPath)
+}
+
+func updateModtime(thumbnailPath string) {
+	t := time.Now()
+	os.Chtimes(thumbnailPath, t, t)
 }
 
 func init() {
