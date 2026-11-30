@@ -5,11 +5,14 @@ import (
 	"catears/ffs/goapp/disks"
 	"catears/ffs/goapp/thumbnails/nailers"
 	"catears/ffs/lib/autofolder"
+	"catears/ffs/lib/chanutil"
 	d "catears/ffs/lib/disks"
 	"catears/ffs/lib/ffslog"
 	filetype "catears/ffs/lib/file-type"
+	"catears/ffs/lib/functional"
 	"catears/ffs/lib/thumbnail"
 	"context"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -82,8 +85,8 @@ type promotionRequest struct {
 	targetDirectory autofolder.AutoFolder
 }
 
-var prioritizedThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100)
-var normalThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 10)
+var fastThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100)
+var slowThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100)
 var promotionThumbnailChannel chan promotionRequest = make(chan promotionRequest, 100)
 
 func ThumbnailWorkerThread(ctx context.Context) error {
@@ -95,7 +98,8 @@ func ThumbnailWorkerThread(ctx context.Context) error {
 		select {
 		case <-doneChan:
 			return nil
-		case req := <-prioritizedThumbnailChannel:
+		case req := <-fastThumbnailChannel:
+			logger.Infof("Fast thumb got %s", req.filepath)
 			err := produceThumbnail(req)
 			if err != nil {
 				return err
@@ -103,6 +107,7 @@ func ThumbnailWorkerThread(ctx context.Context) error {
 		// Ensure that promotion takes precedence over "normal" so that a full promotion
 		// queue does not deadlock thumbnail creation
 		case req := <-promotionThumbnailChannel:
+			logger.Infof("Slow thumb got %s", req.filepath)
 			err := promoteThumbnail(req)
 			if err != nil {
 				return err
@@ -111,12 +116,14 @@ func ThumbnailWorkerThread(ctx context.Context) error {
 			select {
 			case <-doneChan:
 				return nil
-			case req := <-prioritizedThumbnailChannel:
+			case req := <-fastThumbnailChannel:
+				logger.Infof("Fast thumb got %s", req.filepath)
 				err := produceThumbnail(req)
 				if err != nil {
 					return err
 				}
-			case req := <-normalThumbnailChannel:
+			case req := <-slowThumbnailChannel:
+				logger.Infof("Slow thumb got %s", req.filepath)
 				err := produceThumbnail(req)
 				if err != nil {
 					return err
@@ -232,7 +239,7 @@ func walkSingleDiskAndProduceThumbnails(ctx context.Context, disk d.Disk) {
 		case <-ctx.Done():
 			return nil
 		default:
-			normalThumbnailChannel <- thumbnailRequest{
+			slowThumbnailChannel <- thumbnailRequest{
 				filepath: fpath,
 				disk:     disk,
 			}
@@ -245,19 +252,71 @@ func walkSingleDiskAndProduceThumbnails(ctx context.Context, disk d.Disk) {
 	}
 }
 
-func PrioritizeThumbnail(disk d.Disk, filepath string) {
-	req := thumbnailRequest{
-		disk:     disk,
-		filepath: filepath,
+func isRegularFile(d fs.DirEntry) bool {
+	return d.Type().IsRegular()
+}
+
+func isDirectory(d fs.DirEntry) bool {
+	return d.IsDir()
+}
+
+func hasNoThumbnail(filepath, diskId string) bool {
+	thumbnailName := thumbnail.AsThumbnailName(filepath)
+	thumbnailPath := thumbnail.ResolveThumbnailFolder(cache.ThumbnailsFolder, diskId, filepath)
+	folder, err := thumbnailPath.Get()
+
+	if err != nil {
+		// In the context of this file, assume there is a thumbnail so we dont try to generate one.
+		return false
 	}
 
-	// Shed load rather than wait if too many requests come in at the same time
-	select {
-	case prioritizedThumbnailChannel <- req:
-		break
-	default:
-		break
+	finalThumbnailPath := path.Join(folder, thumbnailName)
+
+	_, err = os.Stat(finalThumbnailPath)
+	return errors.Is(err, fs.ErrNotExist)
+}
+
+func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
+	diskFs := disk.Fs()
+	entries, err := fs.ReadDir(diskFs, dirPath)
+	if err != nil {
+		return err
 	}
+
+	regulars := functional.Filter(isRegularFile, entries)
+	diskId := disk.Id()
+	for _, file := range regulars {
+		fullPath := path.Join(dirPath, file.Name())
+		if hasNoThumbnail(fullPath, diskId) {
+			req := thumbnailRequest{
+				disk:     disk,
+				filepath: fullPath,
+			}
+			chanutil.TrySend(fastThumbnailChannel, req)
+		}
+	}
+
+	dirs := functional.Filter(isDirectory, entries)
+	for _, dir := range dirs {
+		subDir := path.Join(dirPath, dir.Name())
+		subDirEntries, err := fs.ReadDir(diskFs, subDir)
+		if err != nil {
+			continue
+		}
+
+		regulars := functional.Filter(isRegularFile, subDirEntries)
+		for _, file := range regulars {
+			fullPath := path.Join(subDir, file.Name())
+			if hasNoThumbnail(fullPath, diskId) {
+				req := thumbnailRequest{
+					disk:     disk,
+					filepath: fullPath,
+				}
+				chanutil.TrySend(slowThumbnailChannel, req)
+			}
+		}
+	}
+	return nil
 }
 
 func FindAndProduceThumbnails(ctx context.Context) {

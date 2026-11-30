@@ -3,6 +3,7 @@ package directory
 import (
 	approutes "catears/ffs/goapp/app-routes"
 	"catears/ffs/goapp/appmiddlewares"
+	"catears/ffs/goapp/thumbnails"
 	filetype "catears/ffs/lib/file-type"
 	"catears/ffs/lib/router"
 	"catears/ffs/lib/security"
@@ -55,6 +56,8 @@ func (*listDirectoryRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
+
+	go thumbnails.RegisterNavigationEvent(disk, p)
 
 	entries := make([]listDirectoryResultEntry, len(res))
 	for idx := range len(res) {

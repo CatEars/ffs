@@ -78,7 +78,7 @@ func InfinitelyRunThumbnailBackgroundProcess(ctx context.Context) {
 			wg.Wait()
 			return
 		default:
-			thumbnails.FindAndProduceThumbnails(ctx)
+			//			thumbnails.FindAndProduceThumbnails(ctx)
 			select {
 			case <-ctx.Done():
 				wg.Wait()
