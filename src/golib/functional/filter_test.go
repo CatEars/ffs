@@ -2,6 +2,7 @@ package functional
 
 import (
 	"catears/ffs/lib/assert"
+	"iter"
 	"strings"
 	"testing"
 )
@@ -14,6 +15,14 @@ func isTwoOrMore(x int) bool {
 	return x >= 2
 }
 
+func toSlice[T any](seq iter.Seq[T]) []T {
+	res := []T{}
+	for elem := range seq {
+		res = append(res, elem)
+	}
+	return res
+}
+
 func TestFilterForStrings(t *testing.T) {
 	seq := []string{
 		"a",
@@ -21,7 +30,7 @@ func TestFilterForStrings(t *testing.T) {
 		"A",
 		"B",
 	}
-	res := Filter(isUpper, seq)
+	res := toSlice(Filter(isUpper, seq))
 	assert.Equal(t, len(res), 2)
 	assert.Equal(t, res[0], "A")
 	assert.Equal(t, res[1], "B")
@@ -35,7 +44,7 @@ func TestFilterForInts(t *testing.T) {
 		4,
 	}
 
-	res := Filter(isTwoOrMore, seq)
+	res := toSlice(Filter(isTwoOrMore, seq))
 	assert.Equal(t, len(res), 3)
 	assert.Equal(t, res[0], 2)
 	assert.Equal(t, res[1], 3)
@@ -58,11 +67,11 @@ func TestCanUseStructOwnedFunction(t *testing.T) {
 		2, 3, 4,
 	}
 	f := functor{}
-	res := Filter(f.IsThree, seq)
+	res := toSlice(Filter(f.IsThree, seq))
 	assert.Equal(t, len(res), 1)
 	assert.Equal(t, res[0], 3)
 
-	res = Filter(f.IsFour, seq)
+	res = toSlice(Filter(f.IsFour, seq))
 	assert.Equal(t, len(res), 1)
 	assert.Equal(t, res[0], 4)
 }

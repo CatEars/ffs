@@ -34,7 +34,8 @@ var theUnnailer nailers.Nailer = &Unnailer{}
 
 // TODO: Only run nailers if dependencies exist
 
-var isOldThumbnailDuration time.Duration = time.Hour * 24 * 3
+// TODO: Stale and obosolete distinction. Does it matter anymore?
+var isOldThumbnailDuration time.Duration = time.Hour * 24 * 7 * 2
 var isObsoleteThumbnailDuration time.Duration = isOldThumbnailDuration + time.Hour*24
 
 func isStale(t time.Time) bool {
@@ -45,7 +46,10 @@ func isStaleAndObsolete(t time.Time) bool {
 	return t.Before(time.Now().Add(-isObsoleteThumbnailDuration))
 }
 
+// Copies a file and overwrites the destination file if it exists
 func copyFile(destination, source string) error {
+	os.Remove(destination)
+
 	destFile, err := os.Create(destination)
 	if err != nil {
 		return err
@@ -186,11 +190,6 @@ func promoteThumbnail(req promotionRequest) error {
 	}
 
 	parentThumbnailPath := path.Join(resolvedParentThumbnailDir, parentThumbnailName)
-	existing, err := os.Stat(parentThumbnailPath)
-	if err == nil && !isStale(existing.ModTime()) {
-		// TODO: parent already exists, write test case to ensure promotion only happens once
-		return nil
-	}
 	sourcePath := path.Join(originalDir, replacedPathName)
 	err = copyFile(parentThumbnailPath, sourcePath)
 	if err != nil {
@@ -282,8 +281,9 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 	}
 
 	regulars := functional.Filter(isRegularFile, entries)
+
 	diskId := disk.Id()
-	for _, file := range regulars {
+	for file := range regulars {
 		fullPath := path.Join(dirPath, file.Name())
 		if hasNoThumbnail(fullPath, diskId) {
 			req := thumbnailRequest{
@@ -295,7 +295,7 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 	}
 
 	dirs := functional.Filter(isDirectory, entries)
-	for _, dir := range dirs {
+	for dir := range dirs {
 		subDir := path.Join(dirPath, dir.Name())
 		subDirEntries, err := fs.ReadDir(diskFs, subDir)
 		if err != nil {
@@ -303,7 +303,7 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 		}
 
 		regulars := functional.Filter(isRegularFile, subDirEntries)
-		for _, file := range regulars {
+		for file := range regulars {
 			fullPath := path.Join(subDir, file.Name())
 			if hasNoThumbnail(fullPath, diskId) {
 				req := thumbnailRequest{

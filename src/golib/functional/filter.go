@@ -1,11 +1,13 @@
 package functional
 
-func Filter[T any](filter func(elem T) bool, seq []T) []T {
-	res := []T{}
-	for _, entry := range seq {
-		if filter(entry) {
-			res = append(res, entry)
+import "iter"
+
+func Filter[T any](filter func(elem T) bool, seq []T) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for _, entry := range seq {
+			if filter(entry) && !yield(entry) {
+				return
+			}
 		}
 	}
-	return res
 }

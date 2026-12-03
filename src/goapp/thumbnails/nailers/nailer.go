@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path"
-	"slices"
 )
 
 type NailerContext struct {
@@ -25,6 +24,10 @@ var logger = ffslog.FindOrCreateLogger("Thumbnail")
 var imageExtensionChecker = newExtensionChecker(ImageExtNames)
 var videoExtensionChecker = newExtensionChecker(VideoExtNames)
 var audioExtensionChecker = newExtensionChecker(AudioExtNames)
+
+func fsEntryToName(entry fs.DirEntry) string {
+	return entry.Name()
+}
 
 func (ctx *NailerContext) Success() error {
 	// TODO: This algorithm is inspired from the old `deno` code, but it fails
@@ -47,15 +50,16 @@ func (ctx *NailerContext) Success() error {
 		return err
 	}
 
-	names := functional.Map(func(entry fs.DirEntry) string { return entry.Name() }, entries)
+	names := functional.Map(fsEntryToName, entries)
 	videoFiles := functional.Filter(videoExtensionChecker.MatchesAny, names)
 	imageFiles := functional.Filter(imageExtensionChecker.MatchesAny, names)
 	audioFiles := functional.Filter(audioExtensionChecker.MatchesAny, names)
-	if len(videoFiles) == 1 && videoFiles[0] == path.Base(ctx.FilePath) {
+	basePath := path.Base(ctx.FilePath)
+	if res, ok := functional.Single(videoFiles); ok && res == basePath {
 		ctx.PromoteToParent = true
-	} else if len(imageFiles) == 1 && imageFiles[0] == path.Base(ctx.FilePath) {
+	} else if res, ok := functional.Single(imageFiles); ok && res == basePath {
 		ctx.PromoteToParent = true
-	} else if slices.Index(audioFiles, path.Base(ctx.FilePath)) != -1 {
+	} else if functional.Has(basePath, audioFiles) {
 		ctx.PromoteToParent = true
 	}
 
