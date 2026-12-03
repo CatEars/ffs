@@ -270,10 +270,13 @@ func hasNoThumbnail(filepath, diskId string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
+func isThumbnailable(filepath string) bool {
+	desc := filetype.NewFileDescription(filepath)
+	ftype, err := desc.FileType()
+	return err == nil && ftype != filetype.Undefined
+}
+
 func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
-	// TODO: Now all files are attempted to get a thumbnail, but only a fraction
-	// are interesting to attempt. E.g. *.txt files (unless mislabeled) will never
-	// yield a thumbnail. Not acceptable
 	diskFs := disk.Fs()
 	entries, err := fs.ReadDir(diskFs, dirPath)
 	if err != nil {
@@ -285,7 +288,8 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 	diskId := disk.Id()
 	for file := range regulars {
 		fullPath := path.Join(dirPath, file.Name())
-		if hasNoThumbnail(fullPath, diskId) {
+		if (file.IsDir() || isThumbnailable(fullPath)) && hasNoThumbnail(fullPath, diskId) {
+			ffslog.Print("Pushed", fullPath, "to fast thumbnail channel")
 			req := thumbnailRequest{
 				disk:     disk,
 				filepath: fullPath,
@@ -305,7 +309,8 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 		regulars := functional.Filter(isRegularFile, subDirEntries)
 		for file := range regulars {
 			fullPath := path.Join(subDir, file.Name())
-			if hasNoThumbnail(fullPath, diskId) {
+			if (file.IsDir() || isThumbnailable(fullPath)) && hasNoThumbnail(fullPath, diskId) {
+				ffslog.Print("Pushed", fullPath, "to slow thumbnail channel")
 				req := thumbnailRequest{
 					disk:     disk,
 					filepath: fullPath,

@@ -57,6 +57,8 @@ func (*listDirectoryRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// TODO: RegisterNavigationEvent is quite an expensive operation, lets make sure
+	// we don't do it too often
 	go thumbnails.RegisterNavigationEvent(disk, p)
 
 	entries := make([]listDirectoryResultEntry, len(res))
