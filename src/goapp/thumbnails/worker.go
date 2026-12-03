@@ -270,8 +270,8 @@ func hasNoThumbnail(filepath, diskId string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-func isThumbnailable(filepath string) bool {
-	desc := filetype.NewFileDescription(filepath)
+func isThumbnailable(fileinfo fs.FileInfo) bool {
+	desc := filetype.NewFileDescriptionFromFileInfo(fileinfo)
 	ftype, err := desc.FileType()
 	return err == nil && ftype != filetype.Undefined
 }
@@ -287,9 +287,12 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 
 	diskId := disk.Id()
 	for file := range regulars {
+		info, err := file.Info()
+		if err != nil {
+			continue
+		}
 		fullPath := path.Join(dirPath, file.Name())
-		if (file.IsDir() || isThumbnailable(fullPath)) && hasNoThumbnail(fullPath, diskId) {
-			ffslog.Print("Pushed", fullPath, "to fast thumbnail channel")
+		if isThumbnailable(info) && hasNoThumbnail(fullPath, diskId) {
 			req := thumbnailRequest{
 				disk:     disk,
 				filepath: fullPath,
@@ -308,9 +311,12 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 
 		regulars := functional.Filter(isRegularFile, subDirEntries)
 		for file := range regulars {
+			info, err := file.Info()
+			if err != nil {
+				continue
+			}
 			fullPath := path.Join(subDir, file.Name())
-			if (file.IsDir() || isThumbnailable(fullPath)) && hasNoThumbnail(fullPath, diskId) {
-				ffslog.Print("Pushed", fullPath, "to slow thumbnail channel")
+			if isThumbnailable(info) && hasNoThumbnail(fullPath, diskId) {
 				req := thumbnailRequest{
 					disk:     disk,
 					filepath: fullPath,
