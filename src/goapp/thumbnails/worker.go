@@ -32,18 +32,10 @@ var imageNailer = &nailers.ImageNailer{}
 var audioNailer = &nailers.AudioNailer{}
 var theUnnailer nailers.Nailer = &Unnailer{}
 
-// TODO: Only run nailers if dependencies exist
-
-// TODO: Stale and obosolete distinction. Does it matter anymore?
 var isOldThumbnailDuration time.Duration = time.Hour * 24 * 7 * 2
-var isObsoleteThumbnailDuration time.Duration = isOldThumbnailDuration + time.Hour*24
 
 func isStale(t time.Time) bool {
 	return t.Before(time.Now().Add(-isOldThumbnailDuration))
-}
-
-func isStaleAndObsolete(t time.Time) bool {
-	return t.Before(time.Now().Add(-isObsoleteThumbnailDuration))
 }
 
 // Copies a file and overwrites the destination file if it exists

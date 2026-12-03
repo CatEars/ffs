@@ -52,6 +52,4 @@
 
 [ ] TODO: debugging API for e.g. changing modtime of thumbnails and debug menu popup in dev mode
 
-[ ] TODO: Redesign of thumbnail prioritization
-Use a slow and fast lane for thumbnails with waiting gothreads on the fast lane and slow ones doing some operations, but prioritizing fast lane
-  * Only run on root, discovered folders, and their subfolders
+[ ] TODO: Only run nailers if dependencies exist

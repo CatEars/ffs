@@ -187,11 +187,8 @@ func parseVideoDuration(cmd *exec.Cmd) (videoInfo, error) {
 	}, nil
 }
 
-// TODO: Check if priority thumbnailing is actually working
-
 func runVideoCommand(cmd *exec.Cmd, ctx *NailerContext) error {
 	err := cmd.Run()
-	// TODO: Delete any incomplete stale temporary file with background process
 	if err != nil {
 		return err
 	}

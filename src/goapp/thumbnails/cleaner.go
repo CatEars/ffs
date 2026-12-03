@@ -38,7 +38,7 @@ func walkSingleDiskAndRemoveStaleThumbnails(ctx context.Context) {
 					return nil
 				}
 				fullPath := path.Join(folder, fpath)
-				if isStaleAndObsolete(info.ModTime()) {
+				if isStale(info.ModTime()) {
 					err = os.Remove(fullPath)
 					if isAlotOfErrors(totalCount, errCount) {
 						return err
