@@ -73,3 +73,17 @@ func (fs *FileDescription) FileType() (FileType, error) {
 
 	return Undefined, nil
 }
+
+// Attempts to guess the FileType based only on the path to the file
+func FileTypeFromPath(filepath string) FileType {
+	audio, video, image := isAudioVideoOrImage(filepath)
+	if audio {
+		return Audio
+	} else if video {
+		return Video
+	} else if image {
+		return Image
+	}
+
+	return Undefined
+}

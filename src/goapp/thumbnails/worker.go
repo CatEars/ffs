@@ -263,6 +263,7 @@ func hasNoThumbnail(filepath, diskId string) bool {
 	thumbnailPath, err := thumbnail.BuildThumbnailPath(cache.ThumbnailsFolder, diskId, filepath)
 	if err != nil {
 		// In the context of this file, assume there is a thumbnail so we dont try to generate one.
+		// Therefore, return false.
 		return false
 	}
 
@@ -270,10 +271,22 @@ func hasNoThumbnail(filepath, diskId string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-func isThumbnailable(fileinfo fs.FileInfo) bool {
-	desc := filetype.NewFileDescriptionFromFileInfo(fileinfo)
-	ftype, err := desc.FileType()
-	return err == nil && ftype != filetype.Undefined
+func isThumbnailable(filepath string) bool {
+	return filetype.FileTypeFromPath(filepath) != filetype.Undefined
+}
+
+func scanDirectoryAndTrySendThumbnailRequests(disk d.Disk, dirPath string, entries []fs.DirEntry, outputChan chan thumbnailRequest) {
+	regulars := functional.Filter(isRegularFile, entries)
+	for file := range regulars {
+		fullPath := path.Join(dirPath, file.Name())
+		if isThumbnailable(fullPath) && hasNoThumbnail(fullPath, disk.Id()) {
+			req := thumbnailRequest{
+				disk:     disk,
+				filepath: fullPath,
+			}
+			chanutil.TrySend(fastThumbnailChannel, req)
+		}
+	}
 }
 
 func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
@@ -282,24 +295,7 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 	if err != nil {
 		return err
 	}
-
-	regulars := functional.Filter(isRegularFile, entries)
-
-	diskId := disk.Id()
-	for file := range regulars {
-		info, err := file.Info()
-		if err != nil {
-			continue
-		}
-		fullPath := path.Join(dirPath, file.Name())
-		if isThumbnailable(info) && hasNoThumbnail(fullPath, diskId) {
-			req := thumbnailRequest{
-				disk:     disk,
-				filepath: fullPath,
-			}
-			chanutil.TrySend(fastThumbnailChannel, req)
-		}
-	}
+	scanDirectoryAndTrySendThumbnailRequests(disk, dirPath, entries, fastThumbnailChannel)
 
 	dirs := functional.Filter(isDirectory, entries)
 	for dir := range dirs {
@@ -308,22 +304,7 @@ func RegisterNavigationEvent(disk d.Disk, dirPath string) error {
 		if err != nil {
 			continue
 		}
-
-		regulars := functional.Filter(isRegularFile, subDirEntries)
-		for file := range regulars {
-			info, err := file.Info()
-			if err != nil {
-				continue
-			}
-			fullPath := path.Join(subDir, file.Name())
-			if isThumbnailable(info) && hasNoThumbnail(fullPath, diskId) {
-				req := thumbnailRequest{
-					disk:     disk,
-					filepath: fullPath,
-				}
-				chanutil.TrySend(slowThumbnailChannel, req)
-			}
-		}
+		scanDirectoryAndTrySendThumbnailRequests(disk, subDir, subDirEntries, slowThumbnailChannel)
 	}
 	return nil
 }
