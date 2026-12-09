@@ -1,6 +1,5 @@
-@layer landing, base, main, override, screen-specific;
-
 /* General */
+@import url('./layers.css');
 @import url('./theme.css');
 @import url('./defaults.css');
 @import url('./on-page-load-fixes.css');

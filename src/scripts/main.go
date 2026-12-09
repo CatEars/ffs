@@ -17,6 +17,7 @@ func main() {
 	genTestRunTemplate := flag.Bool("generate-test-run-template", false, "Generates test run template")
 	release := flag.Bool("release", false, "Creates a release from a prerelease of ffs and publishes it")
 	prerelease := flag.Bool("prerelease", false, "Creates a testable prerelease")
+	buildCss := flag.Bool("build-css", false, "Build CSS file")
 
 	flag.Parse()
 
@@ -48,6 +49,8 @@ func main() {
 		Release()
 	} else if *prerelease {
 		Prerelease()
+	} else if *buildCss {
+		BundleCss(true)
 	} else {
 		flag.Usage()
 	}
