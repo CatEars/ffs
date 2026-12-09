@@ -38,7 +38,7 @@
 
 [ ] TODO: Debug nav tab enabled in dev mode
 
-[ ] TODO: Automate set-up of test bench
+[ ] TODO: Automate full set-up of test bench, most notably videos
 
 [ ] TODO: Test thumbnail with moov atom at end of stream while input streaming via stdin
 
@@ -49,3 +49,5 @@
 [ ] TODO: debugging API for e.g. changing modtime of thumbnails and debug menu popup in dev mode
 
 [ ] TODO: Only run nailers if dependencies exist
+
+[ ] TODO: Go through UX workflows and ensure they are up to date
