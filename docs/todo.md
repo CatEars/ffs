@@ -43,7 +43,6 @@
 [ ] TODO: Test thumbnail with moov atom at end of stream while input streaming via stdin
 
 [>] TODO: Ensure that pre releases include latest HTML/JS/CSS
-  > [ ] TODO: Replace Esbuild with plain old copy-paste
 
 [ ] TODO: Create a get-ffs executable file that downloads the latest `ffs` release that works on your machine and runs it.
 
@@ -52,3 +51,5 @@
 [ ] TODO: Only run nailers if dependencies exist
 
 [ ] TODO: Go through UX workflows and ensure they are up to date
+
+[ ] TODO: Ensure and test appropriate cache headers for static files

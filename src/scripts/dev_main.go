@@ -90,7 +90,7 @@ func DevMain() {
 	go func() {
 		bundleTicker := time.NewTicker(time.Second * 2)
 		for {
-			autoRecover(BundleComponentLibrarySilently)
+			autoRecover(BundleWeb)
 			<-bundleTicker.C
 		}
 	}()

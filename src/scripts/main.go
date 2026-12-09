@@ -5,7 +5,6 @@ import "flag"
 func main() {
 	dl := flag.Bool("download-deps", false, "Download dependencies")
 	personal := flag.Bool("create-personal-files", false, "Create personal files")
-	bundle := flag.Bool("bundle-component-library", false, "Bundle component library")
 	devMain := flag.Bool("dev-main", false, "Start developing!")
 	propMap := flag.Bool("generate-html-property-mapping", false, "Generates the HTML property mapping file")
 	svgSheet := flag.Bool("generate-svg-sprite-sheet", false, "Generates SVG sprite sheet")
@@ -17,7 +16,7 @@ func main() {
 	genTestRunTemplate := flag.Bool("generate-test-run-template", false, "Generates test run template")
 	release := flag.Bool("release", false, "Creates a release from a prerelease of ffs and publishes it")
 	prerelease := flag.Bool("prerelease", false, "Creates a testable prerelease")
-	buildCss := flag.Bool("build-css", false, "Build CSS file")
+	bundleWeb := flag.Bool("bundle-web", false, "Build CSS file")
 
 	flag.Parse()
 
@@ -25,8 +24,6 @@ func main() {
 		DownloadDependencies()
 	} else if *personal {
 		CreatePersonalFiles()
-	} else if *bundle {
-		BundleComponentLibrary()
 	} else if *devMain {
 		DevMain()
 	} else if *propMap {
@@ -49,8 +46,8 @@ func main() {
 		Release()
 	} else if *prerelease {
 		Prerelease()
-	} else if *buildCss {
-		BundleCss(true)
+	} else if *bundleWeb {
+		BundleWeb()
 	} else {
 		flag.Usage()
 	}
