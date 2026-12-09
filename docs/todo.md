@@ -42,8 +42,6 @@
 
 [ ] TODO: Test thumbnail with moov atom at end of stream while input streaming via stdin
 
-[>] TODO: Ensure that pre releases include latest HTML/JS/CSS
-
 [ ] TODO: Create a get-ffs executable file that downloads the latest `ffs` release that works on your machine and runs it.
 
 [ ] TODO: debugging API for e.g. changing modtime of thumbnails and debug menu popup in dev mode
@@ -53,3 +51,5 @@
 [ ] TODO: Go through UX workflows and ensure they are up to date
 
 [ ] TODO: Ensure and test appropriate cache headers for static files
+
+[ ] TODO: Fix HTTPS issue with devcontainer (its behind a proxy that expects HTTP)
