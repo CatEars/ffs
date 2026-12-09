@@ -1,18 +1,12 @@
 {
-    "build": {
-        "dockerfile": "./Dockerfile"
-    },
-    "postCreateCommand": "bash .devcontainer/setup.sh",
-    "customizations": {
-        "vscode": {
-            "extensions": [
-                "denoland.vscode-deno",
-                "ecmel.vscode-html-css",
-                "esbenp.prettier-vscode",
-                "bierner.lit-html",
-                "golang.go"
-            ]
-        }
-    },
-    "forwardPorts": [8080]
+	"build": {
+		"dockerfile": "./Dockerfile"
+	},
+	"postCreateCommand": "bash .devcontainer/setup.sh",
+	"customizations": {
+		"vscode": {
+			"extensions": ["ecmel.vscode-html-css", "esbenp.prettier-vscode", "golang.go"]
+		}
+	},
+	"forwardPorts": [8080]
 }
