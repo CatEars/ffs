@@ -19,16 +19,8 @@ var downloadTargets = []downloadTarget{
 		target: "./src/goapp/website/components/vendor/preact.mjs",
 	},
 	{
-		url:    "https://esm.sh/preact@10.27.0/es2022/preact.mjs.map",
-		target: "./src/goapp/website/components/vendor/preact.mjs.map",
-	},
-	{
 		url:    "https://esm.sh/htm@3.1.1/es2022/htm.mjs",
 		target: "./src/goapp/website/components/vendor/htm.mjs",
-	},
-	{
-		url:    "https://esm.sh/htm@3.1.1/es2022/htm.mjs.map",
-		target: "./src/goapp/website/components/vendor/htm.mjs.map",
 	},
 }
 
