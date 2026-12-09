@@ -84,7 +84,6 @@ var fastThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 100
 var slowThumbnailChannel chan thumbnailRequest = make(chan thumbnailRequest, 1000)
 var promotionThumbnailChannel chan promotionRequest = make(chan promotionRequest, 100)
 
-// TODO: Fix all these worker threads into something more overviewable
 func PromotionThumbnailWorkerThread(ctx context.Context) error {
 	doneChan := ctx.Done()
 	for {

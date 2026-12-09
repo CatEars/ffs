@@ -5,11 +5,15 @@ import (
 	"io"
 	"math/rand"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
 
-const albumArtSourcePath = "../app/website/static/android-chrome-192x192.png"
+const albumArtSourcePath = "src/goapp/website/static/android-chrome-192x192.png"
+const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+var randGenerator = rand.New(rand.NewSource(0xdeadbeef))
 
 type Album struct {
 	Name     string
@@ -20,10 +24,9 @@ type Album struct {
 
 // Helper to generate random strings
 func generateRandomAlphanumeric(length int) string {
-	const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 	b := make([]byte, length)
 	for i := range b {
-		b[i] = charset[rand.Intn(len(charset))]
+		b[i] = charset[randGenerator.Intn(len(charset))]
 	}
 	return string(b)
 }
@@ -45,9 +48,49 @@ func copyFile(src, dst string) error {
 	return err
 }
 
+func createThumbnailWithLongNameAndPath(directoryPath string) error {
+	// Generate one long name
+	name := ""
+	for i := range 255 - len(".png") {
+		name += string(charset[i%len(charset)])
+	}
+	name += ".png"
+	err := copyFile(albumArtSourcePath, path.Join(directoryPath, name))
+	if err != nil {
+		fmt.Print(err)
+		return err
+	}
+	fmt.Printf("LEN %s - %s\n", len(path.Join(directoryPath, name)), len(name))
+
+	fullBasePath, err := filepath.Abs(directoryPath)
+	if err != nil {
+		return err
+	}
+	fpath := fullBasePath
+	cnt := 0
+	char4 := charset + charset + charset + charset
+	for len(fpath) < (4095 - len(".png")) {
+		if cnt%len(char4) == 0 {
+			fpath += "/"
+		} else {
+			fpath += string(char4[cnt%len(char4)])
+		}
+		cnt += 1
+	}
+	fpath += ".png"
+
+	dirPath := path.Dir(fpath)
+	err = os.MkdirAll(dirPath, 0755)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("LEN2 %s \n", len(fpath))
+	return copyFile(albumArtSourcePath, fpath)
+}
+
 func createProgressivelyLongerFiles(directoryPath string) error {
-	numberOfFiles := 20
-	maxFilenameLength := 100
+	numberOfFiles := 25
+	maxFilenameLength := 250
 	lengthIncrement := maxFilenameLength / numberOfFiles
 
 	for i := range numberOfFiles {
@@ -81,9 +124,9 @@ func createUncommonCharacterFiles(directoryPath string) error {
 
 	for i := range 20 {
 		var filename strings.Builder
-		numParts := rand.Intn(10) + 1
+		numParts := randGenerator.Intn(10) + 1
 		for range numParts {
-			filename.WriteString(uncommonChars[rand.Intn(len(uncommonChars))])
+			filename.WriteString(uncommonChars[randGenerator.Intn(len(uncommonChars))])
 		}
 		filename.WriteString(generateRandomAlphanumeric(6))
 
@@ -206,6 +249,11 @@ func createAudioAlbums(basePath string) error {
 	return nil
 }
 
+func pathExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
 func GenerateDefaultTestBench() {
 	type generator struct {
 		name string
@@ -218,12 +266,18 @@ func GenerateDefaultTestBench() {
 		{"many-files", createAlphabeticFiles},
 		{"deep-nesting", createDeeplyNestedFiles},
 		{"music-library", createAudioAlbums},
+		{"max-name-thumbnails", createThumbnailWithLongNameAndPath},
 	}
 
 	for _, g := range generators {
-		dir := filepath.Join("testbench", g.name)
+		dir := filepath.Join("testbench", "autogen", g.name)
+		if pathExists(dir) {
+			fmt.Printf("--- SKIP Generator %s ---\n", g.name)
+			continue
+		}
 		os.MkdirAll(dir, 0755)
-		fmt.Printf("--- Running Generator: %s ---\n", g.name)
+
+		fmt.Printf("--- RUN Generator: %s ---\n", g.name)
 		g.fn(dir)
 	}
 }

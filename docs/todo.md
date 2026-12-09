@@ -42,10 +42,6 @@
 
 [ ] TODO: Test thumbnail with moov atom at end of stream while input streaming via stdin
 
-[>] TODO: Test thumbnail with too long name (256+, `getconf MAX_NAME /`)
-
-[>] TODO: Test thumbnail with path too long (4096+, `getconf MAX_PATH /`)
-
 [>] TODO: Ensure that pre releases include latest HTML/JS/CSS
 
 [ ] TODO: Create a get-ffs executable file that downloads the latest `ffs` release that works on your machine and runs it.
