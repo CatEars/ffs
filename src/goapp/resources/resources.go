@@ -3,7 +3,6 @@ package resources
 import "catears/ffs/lib/security"
 
 var AdminResource = security.NewResourceManager("Admin")
-var CreateUserClaim = AdminResource.GetClaim(security.StandardAccess.Write(), "CreateUser")
 var HousekeepingClaim = AdminResource.GetClaim(security.StandardAccess.Write(), "Housekeeping")
 
 var AppTabsResources = security.NewResourceManager("AppTabs")

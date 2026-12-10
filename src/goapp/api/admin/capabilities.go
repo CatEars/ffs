@@ -11,7 +11,6 @@ import (
 type capabilitiesRoutes struct{}
 
 type capabilities struct {
-	CanCreateUsers    bool `json:"canCreateUsers"`
 	AllowHousekeeping bool `json:"allowHousekeeping"`
 }
 
@@ -23,7 +22,6 @@ func (*capabilitiesRoutes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	claims := middlewares.LookupClaims(r)
 
 	var cap = &capabilities{
-		CanCreateUsers:    resources.AdminResource.AnyHasAccess(resources.CreateUserClaim, claims...),
 		AllowHousekeeping: resources.AdminResource.AnyHasAccess(resources.HousekeepingClaim, claims...),
 	}
 
