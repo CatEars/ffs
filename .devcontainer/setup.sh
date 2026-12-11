@@ -8,3 +8,5 @@ $THIS_SCRIPT_DIR/setup-git-default-push-pull.sh
 $THIS_SCRIPT_DIR/setup-git-notes-sync.sh
 $THIS_SCRIPT_DIR/setup-bash-aliases.sh
 $THIS_SCRIPT_DIR/setup-eruda.sh
+source ~/.bashrc
+$THIS_SCRIPT_DIR/bin/goscript -create-personal-files

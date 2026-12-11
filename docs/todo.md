@@ -53,3 +53,7 @@
 [ ] TODO: Ensure and test appropriate cache headers for static files
 
 [ ] TODO: Fix HTTPS issue with devcontainer (its behind a proxy that expects HTTP)
+
+[ ] TODO: Blacklist .gitkeep and .gitignore for static folder web registrations
+
+[ ] TODO: Login page should only be shown if there are users, if there are no users, e.g. "plain ffs", we should be taken directly to the files tab.
