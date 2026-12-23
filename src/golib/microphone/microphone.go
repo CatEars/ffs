@@ -1,6 +1,7 @@
 package microphone
 
 import (
+	"fmt"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -8,12 +9,14 @@ import (
 )
 
 type viewMapping map[string]*template.Template
+type dataFunc func(w http.ResponseWriter, r *http.Request)
 
 type Microphone struct {
 	contentRoot  fs.FS
 	Views        viewMapping
 	StaticFiles  fs.FS
 	AlwaysReload bool
+	dataFuncs    map[string]dataFunc
 }
 
 func findAllHtmlFiles(contentRoot fs.FS) ([]string, error) {
@@ -91,7 +94,17 @@ func New(contentRoot fs.FS) (*Microphone, error) {
 		Views:        views,
 		StaticFiles:  staticFolder,
 		AlwaysReload: false,
+		dataFuncs:    make(map[string]dataFunc),
 	}, nil
+}
+
+func (mcr *Microphone) DataFor(viewName string, f dataFunc) error {
+	_, ok := mcr.Views[viewName]
+	if !ok {
+		return fmt.Errorf("Tried to register data function for view %s, but it does not exist", )
+	}
+	mcr.dataFuncs[viewName] = f
+	return nil
 }
 
 func (mcr *Microphone) ExecuteTemplate(w http.ResponseWriter, viewName string, data any) error {

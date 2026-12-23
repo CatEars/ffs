@@ -5,7 +5,6 @@ import (
 	"catears/ffs/lib/middlewares"
 	"catears/ffs/lib/router"
 	"catears/ffs/lib/security"
-	"context"
 	"net/http"
 )
 
@@ -39,9 +38,7 @@ var BuildAppTabsContext router.Middleware = func(next http.Handler) http.Handler
 		appState := r.Context().Value(AppStateContextKey()).(*AppState)
 		if appState != nil {
 			appState.Tabs = buildUserTabs(r)
-			next.ServeHTTP(w, r)
-		} else {
-			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), AppStateContextKey(), appState)))
 		}
+		next.ServeHTTP(w, r)
 	})
 }

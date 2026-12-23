@@ -13,6 +13,7 @@ type AppTab struct {
 
 type AppState struct {
 	Tabs []AppTab
+	Data any
 }
 
 type appStateKey string
@@ -24,6 +25,7 @@ func AppStateContextKey() appStateKey {
 func NewAppState() *AppState {
 	return &AppState{
 		Tabs: []AppTab{},
+		Data: "",
 	}
 }
 
