@@ -46,6 +46,18 @@ func (h *FfsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func ensurePersonalHtmlFile(goappDir string) {
+	personalFilePath := path.Join(goappDir, "website", "templates", "base.personal.html")
+	_, err := os.Stat(personalFilePath)
+	if err == nil {
+		return
+	}
+	f, err := os.Create(personalFilePath)
+	if err == nil {
+		f.Close()
+	}
+}
+
 func getSiteContent() fs.FS {
 	pwd, err := os.Getwd()
 	if err != nil {
@@ -55,6 +67,7 @@ func getSiteContent() fs.FS {
 
 	// If in dev mode, and running from source control root
 	if config.Config.DevMode() && safefs.DirExists(goappDir) {
+		ensurePersonalHtmlFile(goappDir)
 		return os.DirFS(goappDir)
 	}
 

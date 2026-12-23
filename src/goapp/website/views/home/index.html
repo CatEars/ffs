@@ -288,7 +288,10 @@
 
         const currentPath = getCurrentPath();
         const state = megaphone.declareState({
-            pageSize: megaphone.urlParam('default-page-size', 100),
+            pageSize: megaphone.combo(
+                megaphone.urlParam('page-size'),
+                megaphone.localStorage('page-size', 100)
+            ),
             currentPath,
 
             viewMode: megaphone.sessionStorage('view-mode', 'gallery'),
@@ -316,10 +319,7 @@
             maxPages: megaphone.view((state) => getNumPages(state.filteredFiles, state.pageSize)),
             sorting: megaphone.localStorage('file-sort-order', 'newest'),
             directoriesFirst: megaphone.localStorage('show-directories-first', true),
-            currentPage: megaphone.combo(
-                megaphone.urlParam('current-page'),
-                megaphone.localStorage('current-page', 1)
-            ),
+            currentPage: megaphone.urlParam('current-page', 1, true),
             sortedFiles: megaphone.view((state) =>
                 sortedBy(
                     state.filteredFiles,

@@ -601,8 +601,8 @@
          return new BrowserStorage(window.localStorage, key, defaultValue);
      }
 
-     urlParam(key, defaultValue=null) {
-         return new BrowserStorage(new UrlParamStorageAdapter(), key, defaultValue);
+     urlParam(key, defaultValue=null, updateHistory=false) {
+         return new BrowserStorage(new UrlParamStorageAdapter(updateHistory), key, defaultValue);
      }
 
      combo(...stores) {

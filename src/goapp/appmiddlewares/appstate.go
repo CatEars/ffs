@@ -1,6 +1,7 @@
 package appmiddlewares
 
 import (
+	"catears/ffs/goapp/config"
 	"catears/ffs/lib/router"
 	"context"
 	"net/http"
@@ -12,7 +13,8 @@ type AppTab struct {
 }
 
 type AppState struct {
-	Tabs []AppTab
+	Tabs    []AppTab
+	DevMode bool
 }
 
 type appStateKey string
@@ -23,7 +25,8 @@ func AppStateContextKey() appStateKey {
 
 func NewAppState() *AppState {
 	return &AppState{
-		Tabs: []AppTab{},
+		Tabs:    []AppTab{},
+		DevMode: config.Config.DevMode(),
 	}
 }
 
