@@ -21,7 +21,7 @@ type Router interface {
 
 	With(middlewares ...Middleware) Router
 
-	Inject(path string, middleware Middleware)
+	Inject(path string, middlewares ...Middleware)
 
 	Without() Router
 
@@ -29,16 +29,16 @@ type Router interface {
 }
 
 type baseRouter struct {
-	middlewareChain  []Middleware
-	injectedMiddlewares map[string]Middleware
-	routes           map[string]map[string]http.Handler
+	middlewareChain     []Middleware
+	injectedMiddlewares map[string][]Middleware
+	routes              map[string]map[string]http.Handler
 }
 
 func NewRouter() Router {
 	return &baseRouter{
-		middlewareChain: []Middleware{},
-		routes:          map[string]map[string]http.Handler{},
-		injectedMiddlewares: map[string]Middleware{},
+		middlewareChain:     []Middleware{},
+		routes:              map[string]map[string]http.Handler{},
+		injectedMiddlewares: map[string][]Middleware{},
 	}
 }
 
@@ -60,7 +60,7 @@ func (router baseRouter) register(method, path string, handler http.Handler) {
 
 	injected, ok := router.injectedMiddlewares[path]
 	if ok {
-		inner[path] = router.wrapInCurrentMiddlewares(handler, injected)
+		inner[path] = router.wrapInCurrentMiddlewares(handler, injected...)
 	} else {
 		inner[path] = router.wrapInCurrentMiddlewares(handler)
 	}
@@ -123,13 +123,13 @@ func (router *baseRouter) With(middlewares ...Middleware) Router {
 
 func (router *baseRouter) Without() Router {
 	return &baseRouter{
-		middlewareChain: []Middleware{},
-		routes:          router.routes,
-		injectedMiddlewares: map[string]Middleware{},
+		middlewareChain:     []Middleware{},
+		routes:              router.routes,
+		injectedMiddlewares: map[string][]Middleware{},
 	}
 }
 
-func (router *baseRouter) Inject(path string, m Middleware) {
+func (router *baseRouter) Inject(path string, m ...Middleware) {
 	router.injectedMiddlewares[path] = m
 }
 
@@ -187,8 +187,8 @@ func (router *wrappingRouter) Without() Router {
 	return router.wrappedRouter.Without()
 }
 
-func (router *wrappingRouter) Inject(path string, m Middleware) {
-	router.wrappedRouter.Inject(path, m)
+func (router *wrappingRouter) Inject(path string, m ...Middleware) {
+	router.wrappedRouter.Inject(path, m...)
 }
 
 func (router *wrappingRouter) MatchAndCall(w http.ResponseWriter, r *http.Request) bool {
