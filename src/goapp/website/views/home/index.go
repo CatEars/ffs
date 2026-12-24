@@ -3,7 +3,6 @@ package home
 import (
 	approutes "catears/ffs/goapp/app-routes"
 	"catears/ffs/goapp/appmiddlewares"
-	"catears/ffs/lib/ffslog"
 	"catears/ffs/lib/router"
 	"net/http"
 )
@@ -15,13 +14,9 @@ type X struct {
 }
 
 func (*homeDataFunc) Register(router router.Router) {
-	ffslog.Print("Importing data func for /home/")
-	router.Inject("/home/", func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			appmiddlewares.SetData(r, X{Files: []string{"ASDF", r.URL.Query().Get("path")}})
-			next.ServeHTTP(w, r)
-		})
-	})
+	router.Inject("/home/", appmiddlewares.DataFunc(func(r *http.Request) any {
+		return X{Files: []string{"ASDF2", r.URL.Query().Get("path")}}
+	}))
 }
 
 func init() {

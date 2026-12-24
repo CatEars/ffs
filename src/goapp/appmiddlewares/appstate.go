@@ -57,3 +57,12 @@ func SetData(r *http.Request, data any) {
 	state := r.Context().Value(AppStateContextKey()).(*AppState)
 	state.Data = b64jOrEmpty(data)
 }
+
+func DataFunc(dataBuilder func(r *http.Request) any) router.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request){
+			SetData(r, dataBuilder(r))
+			next.ServeHTTP(w, r)
+		})
+	}
+}
