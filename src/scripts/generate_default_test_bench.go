@@ -57,10 +57,8 @@ func createThumbnailWithLongNameAndPath(directoryPath string) error {
 	name += ".png"
 	err := copyFile(albumArtSourcePath, path.Join(directoryPath, name))
 	if err != nil {
-		fmt.Print(err)
 		return err
 	}
-	fmt.Printf("LEN %s - %s\n", len(path.Join(directoryPath, name)), len(name))
 
 	fullBasePath, err := filepath.Abs(directoryPath)
 	if err != nil {
@@ -84,7 +82,6 @@ func createThumbnailWithLongNameAndPath(directoryPath string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("LEN2 %s \n", len(fpath))
 	return copyFile(albumArtSourcePath, fpath)
 }
 

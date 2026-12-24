@@ -1,9 +1,11 @@
 package home
 
 import (
+	"bytes"
 	approutes "catears/ffs/goapp/app-routes"
 	"catears/ffs/goapp/appmiddlewares"
 	"catears/ffs/goapp/thumbnails"
+	"catears/ffs/lib/bonkcoding"
 	filetype "catears/ffs/lib/file-type"
 	"catears/ffs/lib/router"
 	"catears/ffs/lib/security"
@@ -26,12 +28,36 @@ type listDirectoryResultEntry struct {
 	Name        string    `json:"name"`
 	IsFile      bool      `json:"isFile"`
 	IsDirectory bool      `json:"isDirectory"`
-	IsSymlink   bool      `json:"isSymlink"`
 	FileType    string    `json:"fileType"`
 	ImageSrc    string    `json:"imageSrc"`
 	SvgIconName string    `json:"svgIconName"`
 	Date        time.Time `json:"date"`
 	Size        int64     `json:"size"`
+}
+
+func (l listDirectoryResultEntry) Define(b *bonkcoding.Bonkcoder) {
+	b.DeclareString("name")
+	b.DeclareBool("isFile")
+	b.DeclareBool("isDirectory")
+	b.DeclareString("fileType")
+	b.DeclareString("imageSrc")
+	b.DeclareString("svgIconName")
+	b.DeclareInt64("date")
+	b.DeclareInt64("size")
+}
+
+func (l listDirectoryResultEntry) Encode(b *bonkcoding.Bonkcoder) {
+	b.PushString(l.Name)
+
+	b.PushBool(l.IsFile)
+	b.PushBool(l.IsDirectory)
+
+	b.PushString(l.FileType)
+	b.PushString(l.ImageSrc)
+	b.PushString(l.SvgIconName)
+
+	b.PushInt64(l.Date.UnixMilli())
+	b.PushInt64(l.Size)
 }
 
 func (*homeDataFunc) Register(router router.Router) {
@@ -43,7 +69,11 @@ func (*homeDataFunc) Register(router router.Router) {
 				// TODO: Better error handling for a data func that may error?
 				return ""
 			}
+
 			p := r.URL.Query().Get("path")
+			if p == "" {
+				p = "."
+			}
 
 			p, _ = strings.CutPrefix(p, "./")
 			fsDisk := disk.Fs()
@@ -92,7 +122,6 @@ func (*homeDataFunc) Register(router router.Router) {
 					Name:        v.Name(),
 					IsFile:      fileInfo.Mode().IsRegular(),
 					IsDirectory: fileInfo.Mode().IsDir(),
-					IsSymlink:   false,
 					FileType:    fileType,
 					ImageSrc:    imageSrc,
 					SvgIconName: svgIconName,
@@ -101,7 +130,9 @@ func (*homeDataFunc) Register(router router.Router) {
 				}
 			}
 
-			return entries
+			var buffer bytes.Buffer
+			bonkcoding.EncodeArray(&buffer, entries)
+			return buffer.Bytes()
 		}))
 }
 
