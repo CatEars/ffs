@@ -360,7 +360,6 @@ class FlobeValue {
      static _megaphones = [];
 
      constructor() {
-        console.log('asdf')
          Megaphone._megaphones.push(this);
          this.dependents = {};
          this.watches = new Map();
@@ -644,7 +643,6 @@ class FlobeValue {
      jsonApi(key, defaultValue, options) {
          options ??= {};
          if (!options.view) {
-            console.log('1')
              options.view = Megaphone.identity;
          }
          return new JsonApiValue(key, defaultValue, options);
