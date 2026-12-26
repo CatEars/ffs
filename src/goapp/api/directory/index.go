@@ -49,6 +49,9 @@ func (*listDirectoryRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Note: `fs.ReadDir` does not accept "./" at the start
 	// but e.g. "docs/sub/subsub" works
 	p, _ = strings.CutPrefix(p, "./")
+	if p == "" {
+		p = "."
+	}
 	fsDisk := disk.Fs()
 	res, err := fs.ReadDir(fsDisk, p)
 
