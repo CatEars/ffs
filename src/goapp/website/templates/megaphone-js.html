@@ -2,6 +2,8 @@
 <script>
  // {{ template "html-property-mapper.js" }}
 
+ // {{ template "flobe.js" }}
+
  class ComputedView {
      constructor(stateSelector, megaphone) {
          this.stateSelector = stateSelector;
@@ -171,7 +173,7 @@
      }
 
      onDeclareState(megaphone, elementProperty) {
-	 for (const store of this.browserStores) {
+    for (const store of this.browserStores) {
 	     store.onDeclareState(megaphone, elementProperty)
 	 }
      }
@@ -182,14 +184,14 @@
          this.key = key;
          this.defaultValue = defaultValue;
          this.options = options;
-         this.mostRecentValue = defaultValue;
+         this.mostRecentValue = options.view(defaultValue);
      }
 
      async init() {
          try {
              const result = await fetch(this.key);
              if (result.status === 200) {
-                 this.mostRecentValue = await result.json();
+                 this.mostRecentValue = this.options.view(await result.json());
              }
          } catch (err) {
              console.warn('Failed to fetch', this.key, err);
@@ -197,17 +199,45 @@
      }
 
      set(value) {
-         this.mostRecentValue = value;
+         this.mostRecentValue = this.options.view(value);
      }
 
      get() {
-         return this.options.view(this.mostRecentValue);
+         return this.mostRecentValue;
      }
 
      onDeclareState(megaphone) {
          megaphone._registerInitTask(this);
      }
  }
+
+class FlobeValue {
+    constructor(holdingElement, defaultValue, options) {
+        this.holdingElement = holdingElement
+        this.mostRecentValue = defaultValue
+        this.options = options
+    }
+
+    set(value) {
+        this.mostRecentValue = this.options.view(value)
+    }
+
+    get() {
+        return this.mostRecentValue
+    }
+
+    async init() {
+        try {
+            this.mostRecentValue = this.options.view(await readFlobeFromElement(this.holdingElement))
+        } catch (err) {
+            console.warn('Failed to read flobe data from', this.holdingElement, err);
+        }
+    }
+
+    onDeclareState(megaphone) {
+        megaphone._registerInitTask(this);
+    }
+}
 
  class PlainValue {
      constructor(value) {
@@ -330,6 +360,7 @@
      static _megaphones = [];
 
      constructor() {
+        console.log('asdf')
          Megaphone._megaphones.push(this);
          this.dependents = {};
          this.watches = new Map();
@@ -355,7 +386,8 @@
              value instanceof JsonApiValue ||
              value instanceof BrowserStorage ||
              value instanceof ComputedView ||
-	     value instanceof CombinedStorage ||
+	         value instanceof CombinedStorage ||
+             value instanceof FlobeValue ||
              value instanceof DebouncedFunction
          ) {
              return value;
@@ -606,12 +638,13 @@
      }
 
      combo(...stores) {
-	 return new CombinedStorage(...stores)
+	     return new CombinedStorage(...stores)
      }
 
      jsonApi(key, defaultValue, options) {
          options ??= {};
          if (!options.view) {
+            console.log('1')
              options.view = Megaphone.identity;
          }
          return new JsonApiValue(key, defaultValue, options);
@@ -619,6 +652,14 @@
 
      debounce(f, delayMs = 100) {
          return new DebouncedFunction(f, delayMs);
+     }
+
+     flobe(holdingElement, defaultValue, options) {
+        options ??= {}
+        if (!options.view) {
+            options.view = Megaphone.identity
+        }
+        return new FlobeValue(holdingElement, defaultValue, options)
      }
 
      renderEach(state, into, renderFunc) {

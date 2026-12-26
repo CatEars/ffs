@@ -283,8 +283,9 @@
             const targetUrl = `/upload/?path=${encodeURIComponent(currentPath)}`;
             window.open(targetUrl, '_blank');
         }
-
+        console.log('BOOPIDOPI')
         const megaphone = new Megaphone();
+        console.log('BOOPIDOPI2')
 
         const currentPath = getCurrentPath();
         const state = megaphone.declareState({
@@ -301,7 +302,7 @@
                 state.fileManagerModeEnabled ? 'show' : 'hidden'
             ),
 
-            files: megaphone.jsonApi(`/api/directory?path=${encodeURIComponent(currentPath)}`, [], {
+            files: megaphone.flobe('#data-holder', [], {
                 view: (files) =>
                     includeParentUnlessRoot(filesWithUnstringifiedDate(files), currentPath),
             }),
@@ -416,6 +417,9 @@
                 return clone;
             })
         );
+
+        megaphone.watch(state.files, console.log)
+        megaphone.watch(state.files2, console.log)
 
         megaphone.init();
     </script>
@@ -635,7 +639,7 @@
     </column-layout>
 </app-main>
 
-    <div id="data-holder" style="display: block; width: 400px; text-wrap: wrap">
+    <div id="data-holder" style="display: none;">
         {{ .Data }}
     </div>
     
