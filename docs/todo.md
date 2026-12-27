@@ -59,3 +59,5 @@
 [ ] TODO: Login page should only be shown if there are users, if there are no users, e.g. "plain ffs", we should be taken directly to the files tab.
 
 [ ] TODO: Replace all calls to ffslog with pure loggers, so that printf debugging can search for ffslog.X when removing calls
+
+[ ] TODO: Make sure all used licenses are available via <meta> tags
