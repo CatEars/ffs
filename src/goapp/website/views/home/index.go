@@ -20,6 +20,7 @@ import (
 
 type homeDataFunc struct{}
 
+//go:generate go tool flobegen -source=index.go -type=listDirectoryEntry
 type listDirectoryEntry struct {
 	Name        string
 	IsFile      bool
@@ -29,31 +30,6 @@ type listDirectoryEntry struct {
 	SvgIconName string
 	Date        time.Time
 	Size        int64
-}
-
-func (l listDirectoryEntry) Define(encoder *flobe.Encoder) {
-	encoder.DeclareString("name")
-	encoder.DeclareBool("isFile")
-	encoder.DeclareBool("isDirectory")
-	encoder.DeclareString("fileType")
-	encoder.DeclareString("imageSrc")
-	encoder.DeclareString("svgIconName")
-	encoder.DeclareInt64("date")
-	encoder.DeclareInt64("size")
-}
-
-func (l listDirectoryEntry) Encode(encoder *flobe.Encoder) {
-	encoder.PushString(l.Name)
-
-	encoder.PushBool(l.IsFile)
-	encoder.PushBool(l.IsDirectory)
-
-	encoder.PushString(l.FileType)
-	encoder.PushString(l.ImageSrc)
-	encoder.PushString(l.SvgIconName)
-
-	encoder.PushInt64(l.Date.UnixMilli())
-	encoder.PushInt64(l.Size)
 }
 
 var logger ffslog.Logger = ffslog.NewLogger("website:home")
