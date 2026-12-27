@@ -634,8 +634,10 @@
     </column-layout>
 </app-main>
 
-    <div id="data-holder" style="display: none;">
-        {{ .Data }}
-    </div>
-    
+<script type="application/octet-stream" id="data-holder">
+    {{ .Data }}
+</script>
+
+<!-- -->
+
 {{ template "base-footer.html" . }}

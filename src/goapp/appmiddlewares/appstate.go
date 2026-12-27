@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/base64"
+	"html/template"
 	"net/http"
 )
 
@@ -16,7 +17,7 @@ type AppTab struct {
 
 type AppState struct {
 	Tabs []AppTab
-	Data string
+	Data template.HTML
 }
 
 type appStateKey string
@@ -47,7 +48,7 @@ func b64(val []byte) (string, error) {
 	return base64.StdEncoding.EncodeToString(b), nil
 }
 
-func b64OrEmpty(val []byte) string {
+func b64GzipOrEmpty(val []byte) string {
 	b, err := b64(val)
 	if err != nil {
 		return ""
@@ -70,5 +71,5 @@ func gzipBytes(raw []byte) ([]byte, error) {
 
 func SetData(r *http.Request, data []byte) {
 	state := r.Context().Value(AppStateContextKey()).(*AppState)
-	state.Data = b64OrEmpty(data)
+	state.Data = template.HTML(b64GzipOrEmpty(data))
 }
