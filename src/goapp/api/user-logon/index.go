@@ -54,14 +54,7 @@ func makeBaseCookie(name string) *http.Cookie {
 	return cookie
 }
 
-func (*userLogonHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	username := r.FormValue("username")
-	password := r.FormValue("password")
-	if username == "" || password == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
+func attemptLogon(username, password string, w http.ResponseWriter, r *http.Request) {
 	usr := usermanager.UserManager().MatchUser(username, password)
 
 	if usr == nil {
@@ -79,6 +72,17 @@ func (*userLogonHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, modernLogonCookie)
 
 	http.Redirect(w, r, "/home/", http.StatusFound)
+}
+
+func (*userLogonHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	username := r.FormValue("username")
+	password := r.FormValue("password")
+	if username == "" || password == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	attemptLogon(username, password, w, r)
 }
 
 func init() {
