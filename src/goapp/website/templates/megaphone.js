@@ -170,7 +170,7 @@ class CombinedStorage {
         }
     }
 }
-// TODO: Format megaphone and accompanying .js files
+
 class JsonApiValue {
     constructor(key, defaultValue, options) {
         this.key = key;
