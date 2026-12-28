@@ -9,19 +9,28 @@ import (
 	"strings"
 )
 
-func GenerateAutoImport() {
-	targetFile := path.Join("src", "goapp", "api_auto_import.go")
-	apiDir := path.Join("src", "goapp", "api")
-	imports := make(map[string]bool)
-	fs.WalkDir(os.DirFS("."), apiDir, func(p string, d os.DirEntry, err error) error {
-		if strings.HasSuffix(p, ".go") {
-			importPath, _ := strings.CutPrefix(p, "src/")
-			importPath, _ = strings.CutSuffix(importPath, "/"+path.Base(p))
+func addPotentialImport(imports map[string]bool) func(filepath string, _ os.DirEntry, err error) error {
+	return func(filepath string, _ os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if strings.HasSuffix(filepath, ".go") {
+			importPath, _ := strings.CutPrefix(filepath, "src/")
+			importPath, _ = strings.CutSuffix(importPath, "/"+path.Base(filepath))
 			importPath = fmt.Sprintf("catears/ffs/%s", importPath)
 			imports[importPath] = true
 		}
 		return nil
-	})
+	}
+}
+
+func GenerateAutoImport() {
+	targetFile := path.Join("src", "goapp", "auto_import.go")
+	apiDir := path.Join("src", "goapp", "api")
+	websiteDir := path.Join("src", "goapp", "website")
+	imports := make(map[string]bool)
+	fs.WalkDir(os.DirFS("."), apiDir, addPotentialImport(imports))
+	fs.WalkDir(os.DirFS("."), websiteDir, addPotentialImport(imports))
 
 	sortedImports := []string{}
 	for k := range imports {

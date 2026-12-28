@@ -48,7 +48,7 @@ func RequireDisk(accessLevel security.AccessLevel) router.Middleware {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			diskId := determineRequestedDisk(r)
 			claims := middlewares.LookupClaims(r)
-			diskClaim := resources.DiskResources.GetClaim(security.StandardAccess.Write(), diskId)
+			diskClaim := resources.DiskResources.GetClaim(accessLevel, diskId)
 			if !resources.DiskResources.AnyHasAccess(diskClaim, claims...) {
 				w.WriteHeader(http.StatusForbidden)
 				return

@@ -21,20 +21,24 @@ type Router interface {
 
 	With(middlewares ...Middleware) Router
 
+	Inject(path string, middlewares ...Middleware)
+
 	Without() Router
 
 	MatchAndCall(w http.ResponseWriter, r *http.Request) bool
 }
 
 type baseRouter struct {
-	middlewareChain []Middleware
-	routes          map[string]map[string]http.Handler
+	middlewareChain     []Middleware
+	injectedMiddlewares map[string][]Middleware
+	routes              map[string]map[string]http.Handler
 }
 
 func NewRouter() Router {
 	return &baseRouter{
-		middlewareChain: []Middleware{},
-		routes:          map[string]map[string]http.Handler{},
+		middlewareChain:     []Middleware{},
+		routes:              map[string]map[string]http.Handler{},
+		injectedMiddlewares: map[string][]Middleware{},
 	}
 }
 
@@ -54,7 +58,13 @@ func (router baseRouter) register(method, path string, handler http.Handler) {
 		ffslog.Panicf("Registering path HTTP %s %s for the second time is not possible", method, path)
 	}
 
-	inner[path] = router.wrapInCurrentMiddlewares(handler)
+	injected, ok := router.injectedMiddlewares[path]
+	if ok {
+		inner[path] = router.wrapInCurrentMiddlewares(handler, injected...)
+	} else {
+		inner[path] = router.wrapInCurrentMiddlewares(handler)
+	}
+
 }
 
 func (router baseRouter) match(method, path string) *http.Handler {
@@ -73,8 +83,11 @@ func (router baseRouter) match(method, path string) *http.Handler {
 	return &route
 }
 
-func (router *baseRouter) wrapInCurrentMiddlewares(handler http.Handler) http.Handler {
+func (router *baseRouter) wrapInCurrentMiddlewares(handler http.Handler, extra ...Middleware) http.Handler {
 	current := handler
+	for i := len(extra) - 1; i >= 0; i -= 1 {
+		current = extra[i](current)
+	}
 	for i := len(router.middlewareChain) - 1; i >= 0; i -= 1 {
 		current = router.middlewareChain[i](current)
 	}
@@ -110,9 +123,14 @@ func (router *baseRouter) With(middlewares ...Middleware) Router {
 
 func (router *baseRouter) Without() Router {
 	return &baseRouter{
-		middlewareChain: []Middleware{},
-		routes:          router.routes,
+		middlewareChain:     []Middleware{},
+		routes:              router.routes,
+		injectedMiddlewares: map[string][]Middleware{},
 	}
+}
+
+func (router *baseRouter) Inject(path string, m ...Middleware) {
+	router.injectedMiddlewares[path] = m
 }
 
 func (router *baseRouter) MatchAndCall(w http.ResponseWriter, r *http.Request) bool {
@@ -167,6 +185,10 @@ func (router *wrappingRouter) With(middlewares ...Middleware) Router {
 
 func (router *wrappingRouter) Without() Router {
 	return router.wrappedRouter.Without()
+}
+
+func (router *wrappingRouter) Inject(path string, m ...Middleware) {
+	router.wrappedRouter.Inject(path, m...)
 }
 
 func (router *wrappingRouter) MatchAndCall(w http.ResponseWriter, r *http.Request) bool {

@@ -283,7 +283,6 @@
             const targetUrl = `/upload/?path=${encodeURIComponent(currentPath)}`;
             window.open(targetUrl, '_blank');
         }
-
         const megaphone = new Megaphone();
 
         const currentPath = getCurrentPath();
@@ -301,7 +300,7 @@
                 state.fileManagerModeEnabled ? 'show' : 'hidden'
             ),
 
-            files: megaphone.jsonApi(`/api/directory?path=${encodeURIComponent(currentPath)}`, [], {
+            files: megaphone.flobe('#data-holder', [], {
                 view: (files) =>
                     includeParentUnlessRoot(filesWithUnstringifiedDate(files), currentPath),
             }),
@@ -634,4 +633,11 @@
         </drop-down>
     </column-layout>
 </app-main>
+
+<script type="application/octet-stream" id="data-holder">
+    {{ .Data }}
+</script>
+
+<!-- -->
+
 {{ template "base-footer.html" . }}
