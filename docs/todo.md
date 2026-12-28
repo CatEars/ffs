@@ -61,3 +61,5 @@
 [ ] TODO: Replace all calls to ffslog with pure loggers, so that printf debugging can search for ffslog.X when removing calls
 
 [ ] TODO: Make sure all used licenses are available via <meta> tags
+
+[ ] TODO: Bug, Refreshing with `filter` enabled in file view does not set filter input field, instead it is empty
