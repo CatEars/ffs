@@ -134,7 +134,6 @@ func (router *baseRouter) Inject(path string, m ...Middleware) {
 }
 
 func (router *baseRouter) MatchAndCall(w http.ResponseWriter, r *http.Request) bool {
-	// TODO: Seems to somehow redirect to /home/undefined from /home/?
 	matchingRoute := router.match(r.Method, r.URL.Path)
 	if matchingRoute == nil {
 		return false
