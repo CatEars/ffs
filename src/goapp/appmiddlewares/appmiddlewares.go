@@ -28,9 +28,11 @@ func CsrfProtect(next http.Handler) http.Handler {
 	return crossOriginProtection.Handler(next)
 }
 
-func AsStoppingMiddleware(next http.Handler) router.Middleware {
-	return func(_ http.Handler) http.Handler {
-		return next
+func AsStoppingMiddleware(stoppingHandler http.Handler) router.Middleware {
+	return func(rejectedHandler http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			stoppingHandler.ServeHTTP(w, r)
+		})
 	}
 }
 
