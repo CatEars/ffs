@@ -16,6 +16,11 @@ var userResourceManager *security.ResourceManager = nil
 
 var logger = ffslog.NewLogger("users")
 
+func LetAllUsersThrough() error {
+	mgr = users.NewUserManager(all.New(false))
+	return mgr.Configure()
+}
+
 func initializeManager() *users.UserManager {
 	usersFilePath := config.Config.UsersFile()
 	fileSource := file.NewUserFromFile(os.DirFS(path.Dir(usersFilePath)), path.Base(usersFilePath))

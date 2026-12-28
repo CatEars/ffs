@@ -28,6 +28,12 @@ func CsrfProtect(next http.Handler) http.Handler {
 	return crossOriginProtection.Handler(next)
 }
 
+func AsStoppingMiddleware(next http.Handler) router.Middleware {
+	return func(_ http.Handler) http.Handler {
+		return next
+	}
+}
+
 func BuildMiddlewares() {
 	UserLookup = middlewares.BuildUserLookupMiddleware(
 		usermanager.UserManager(),

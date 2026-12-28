@@ -6,13 +6,12 @@ import (
 	appdisks "catears/ffs/goapp/disks"
 	"catears/ffs/goapp/thumbnails"
 	"catears/ffs/goapp/uploading"
+	usermanager "catears/ffs/goapp/user-manager"
 	bookingstore "catears/ffs/lib/booking-store"
 	"catears/ffs/lib/disks"
-	"catears/ffs/lib/ffslog"
 	"context"
 	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -123,7 +122,7 @@ func runPromotionIndependentWorkerThreads(ctx context.Context, wg *sync.WaitGrou
 }
 
 func InfinitelyRunThumbnailBackgroundProcess(ctx context.Context) {
-	ffslog.Print("Starting thumbnail generator")
+	logger.Info("Starting thumbnail generator")
 	slowWg := sync.WaitGroup{}
 	fastWg := sync.WaitGroup{}
 	promotionWg := sync.WaitGroup{}
@@ -154,7 +153,7 @@ func InfinitelyRunThumbnailBackgroundProcess(ctx context.Context) {
 }
 
 func InifintelyRunThumbnailCleanupProcess(ctx context.Context) {
-	ffslog.Print("Starting stale thumbnail cleaner")
+	logger.Info("Starting stale thumbnail cleaner")
 	for {
 		select {
 		case <-ctx.Done():
@@ -171,25 +170,22 @@ func InifintelyRunThumbnailCleanupProcess(ctx context.Context) {
 	}
 }
 
+func letAllThroughIfDevModeAndNoUsersAreDefined() {
+	if config.Config.UsersFile() == "" && config.Config.DevMode() {
+		usermanager.LetAllUsersThrough()
+	}
+}
+
 func RunStartup(ctx context.Context) {
 	d, _ := os.Getwd()
-	ffslog.Printf("Starting ffs from %s", d)
+	logger.Infof("Starting ffs from %s", d)
 	env := config.Config.Env()
 	if env == "" {
 		config.Config.SetConfig("FFS_ENV", "dev")
 	}
 
+	letAllThroughIfDevModeAndNoUsersAreDefined()
 	if config.Config.DevMode() {
-		cwd, err := os.Getwd()
-		if err != nil {
-			panic(err)
-		}
-		err = os.Chdir(filepath.Dir(cwd))
-		if err != nil {
-			panic(err)
-		}
-		config.Config.SetConfig("FFS_USERS_FILE", path.Join("data", "users-file.json"))
-
 		thumbnailWaitDuration = time.Second * 45
 	}
 

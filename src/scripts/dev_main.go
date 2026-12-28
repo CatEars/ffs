@@ -62,7 +62,7 @@ func DevMain() {
 	syncFile(tempPath("dev-cert.pem"), "data/dev-cert.pem")
 	setEnvOrDefault("FFS_ENV", "dev")
 	setEnvOrDefault("FFS_STORE_ROOT", ".")
-	setEnvOrDefault("FFS_USERS_FILE", tempPath("users-file.json"))
+	setEnvOrDefault("FFS_USERS_FILE", "")
 	setEnvOrDefault("FFS_INSTANCE_SECRET", "VerySecretIndeed")
 	setEnvOrDefault("FFS_THUMBNAIL_FINDER_SKIP_REGEX", "(test_no_thumbnails_images|\\.no_thumbnail\\.)")
 	setEnvOrDefault("FFS_CERT_FILE", tempPath("dev-cert.pem"))

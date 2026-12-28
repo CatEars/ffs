@@ -10,5 +10,6 @@ import (
 	_ "catears/ffs/goapp/api/thumbnail"
 	_ "catears/ffs/goapp/api/upload"
 	_ "catears/ffs/goapp/api/user-logon"
+	_ "catears/ffs/goapp/website/views"
 	_ "catears/ffs/goapp/website/views/home"
 )

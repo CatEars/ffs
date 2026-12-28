@@ -27,6 +27,8 @@ var websiteContent embed.FS
 
 var appRouter router.Router
 
+var logger = ffslog.NewLogger("startup")
+
 func isApiCall(r *http.Request) bool {
 	return strings.HasPrefix(strings.ToLower(r.URL.Path), "/api/")
 }
