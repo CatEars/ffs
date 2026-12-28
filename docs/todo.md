@@ -52,8 +52,6 @@
 
 [ ] TODO: Ensure and test appropriate cache headers for static files
 
-[ ] TODO: Fix HTTPS issue with devcontainer (its behind a proxy that expects HTTP)
-
 [ ] TODO: Blacklist .gitkeep and .gitignore for static folder web registrations
 
 [ ] TODO: Replace all calls to ffslog with pure loggers, so that printf debugging can search for ffslog.X when removing calls
