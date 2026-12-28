@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/tls"
 	"embed"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"os"
@@ -92,7 +93,21 @@ func main() {
 		server.Shutdown(ctx)
 	}()
 
-	if !tlsConfigError && certFile != "" && keyFile != "" {
+	useHttps := !tlsConfigError && certFile != "" && keyFile != ""
+	if config.Config.DevMode() {
+		scheme := "http"
+		if useHttps {
+			scheme = "https"
+		}
+		logger.Infof(`Congrats! You just started FFS in DEV mode. 
+		This mode is useful for mucking around and testing the software
+		but you really ought to run it in non-DEV mode if you are running 
+		a production build.
+		
+		Anyways, point a browser to %s to check it out!`,
+			fmt.Sprintf("%s://localhost%s", scheme, address))
+	}
+	if useHttps {
 		cfg := &tls.Config{
 			MinVersion: tls.VersionTLS13,
 			CurvePreferences: []tls.CurveID{

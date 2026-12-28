@@ -1,6 +1,7 @@
 package appmiddlewares
 
 import (
+	"catears/ffs/goapp/config"
 	"catears/ffs/goapp/resources"
 	"catears/ffs/lib/middlewares"
 	"catears/ffs/lib/router"
@@ -27,6 +28,13 @@ func buildUserTabs(r *http.Request) []AppTab {
 		tabs = append(tabs, AppTab{
 			Name: "Admin",
 			Link: "/admin/",
+		})
+	}
+
+	if config.Config.DevMode() {
+		tabs = append(tabs, AppTab{
+			Name: "Debug",
+			Link: "/debug/",
 		})
 	}
 

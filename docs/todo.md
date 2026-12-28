@@ -36,8 +36,6 @@
 
 [ ] TODO: Automate changelog of features and fixes
 
-[ ] TODO: Debug nav tab enabled in dev mode
-
 [ ] TODO: Automate full set-up of test bench, most notably videos
 
 [ ] TODO: Test thumbnail with moov atom at end of stream while input streaming via stdin
