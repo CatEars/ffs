@@ -14,6 +14,8 @@ import (
 var mgr *users.UserManager = nil
 var userResourceManager *security.ResourceManager = nil
 
+var logger = ffslog.NewLogger("users")
+
 func initializeManager() *users.UserManager {
 	usersFilePath := config.Config.UsersFile()
 	fileSource := file.NewUserFromFile(os.DirFS(path.Dir(usersFilePath)), path.Base(usersFilePath))
@@ -21,13 +23,13 @@ func initializeManager() *users.UserManager {
 	err := manager.Configure()
 	if err != nil {
 		if config.Config.DevMode() {
-			ffslog.Warnf("unable to configure users from file(s), will let everyone through since we are in DEV mode: %s", err)
+			logger.Warnf("unable to configure users from file(s), will let everyone through since we are in DEV mode: %s", err)
 			letAllThrough := all.New(false)
 			manager2 := users.NewUserManager(letAllThrough)
 			manager2.Configure()
 			return manager2
 		} else {
-			ffslog.Warnf("WARN: Unable to configure users from file(s): %s", err)
+			logger.Warnf("WARN: Unable to configure users from file(s): %s", err)
 		}
 	}
 
